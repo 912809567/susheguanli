@@ -57,6 +57,17 @@ export function getUserProbability(userId) {
 }
 
 /**
+ * 获取用户近 N 天的作息行为画像
+ */
+export function getUserBehaviorProfile({ userId, days = 30 }) {
+  return request({
+    url: '/record/getUserBehaviorProfile',
+    method: 'get',
+    params: { userId, days }
+  })
+}
+
+/**
  * 获取记录表格数据：
   - type: 获取的记录类型（必选）
   - current: 当前页（可选，默认1）

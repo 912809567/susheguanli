@@ -13,6 +13,162 @@ const _ = require("lodash")
 
 const getupEarlyPoint = 8
 const backEarlyPoint = 22
+const defaultProfileDays = 30
+const minProfileCoverage = 0.5
+const highProfileRate = 0.7
+const lowProfileRate = 0.3
+const stableStdMinutes = 90
+
+function toRate(count, total) {
+  if (!total) {
+    return 0
+  }
+  return Number((count / total).toFixed(4))
+}
+
+function toMinutes(date) {
+  return moment(date).hours() * 60 + moment(date).minutes()
+}
+
+function average(numbers) {
+  if (!numbers.length) {
+    return null
+  }
+  return numbers.reduce((sum, item) => sum + item, 0) / numbers.length
+}
+
+function standardDeviation(numbers) {
+  const avg = average(numbers)
+  if (avg === null) {
+    return null
+  }
+  const variance =
+    numbers.reduce((sum, item) => sum + Math.pow(item - avg, 2), 0) /
+    numbers.length
+  return Number(Math.sqrt(variance).toFixed(2))
+}
+
+function formatMinuteTime(minutes) {
+  if (minutes === null || minutes === undefined) {
+    return "--"
+  }
+  const hour = Math.floor(minutes / 60)
+  const minute = Math.round(minutes % 60)
+  return `${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}`
+}
+
+function buildBehaviorDimension(records, days, earlyPoint) {
+  const minutes = records.map(record => toMinutes(record.createdAt))
+  const earlyCount = records.filter(record => {
+    return parseInt(moment(record.createdAt).format("HH")) < earlyPoint
+  }).length
+  const coverage = toRate(records.length, days)
+  const earlyRate = toRate(earlyCount, records.length)
+  const avgMinutes = average(minutes)
+  const stdMinutes = standardDeviation(minutes)
+  let label = "中间型"
+
+  if (!records.length) {
+    label = "数据不足"
+  } else if (earlyRate >= highProfileRate) {
+    label = "偏早型"
+  } else if (earlyRate <= lowProfileRate) {
+    label = "偏晚型"
+  }
+
+  return {
+    count: records.length,
+    earlyCount,
+    lateCount: records.length - earlyCount,
+    coverage,
+    earlyRate,
+    avgTime: formatMinuteTime(avgMinutes),
+    stdMinutes,
+    stable: stdMinutes !== null && stdMinutes <= stableStdMinutes,
+    label
+  }
+}
+
+function buildProfileType(getup, back) {
+  const noRecord = getup.count === 0 || back.count === 0
+  const lowConfidence =
+    getup.coverage < minProfileCoverage || back.coverage < minProfileCoverage
+  const confidenceLevel = lowConfidence ? "low" : "high"
+  const confidenceText = lowConfidence
+    ? "样本覆盖率偏低，分类结果仅供参考"
+    : "样本覆盖率较高，分类结果较可靠"
+
+  if (noRecord) {
+    return {
+      profileType: "数据不足",
+      profileTypeCode: "insufficient",
+      riskLevel: "warning",
+      riskText: "早起或归寝记录缺失，暂不建议直接定性",
+      confidenceLevel: "none",
+      confidenceText: "缺少关键记录"
+    }
+  }
+
+  const earlyGetup = getup.earlyRate >= highProfileRate
+  const lateGetup = getup.earlyRate <= lowProfileRate
+  const earlyBack = back.earlyRate >= highProfileRate
+  const lateBack = back.earlyRate <= lowProfileRate
+  const stable = getup.stable && back.stable
+
+  if (earlyGetup && earlyBack) {
+    return {
+      profileType: stable ? "自律稳定型" : "早起早归型",
+      profileTypeCode: "self_disciplined",
+      riskLevel: lowConfidence ? "warning" : "success",
+      riskText: lowConfidence
+        ? `早起和早归表现较好；${confidenceText}`
+        : "早起和早归表现较好，作息风险较低",
+      confidenceLevel,
+      confidenceText
+    }
+  }
+  if (earlyGetup && lateBack) {
+    return {
+      profileType: "学习忙碌型",
+      profileTypeCode: "busy",
+      riskLevel: "warning",
+      riskText: `起床较早但归寝偏晚，建议关注休息时间；${confidenceText}`,
+      confidenceLevel,
+      confidenceText
+    }
+  }
+  if (lateGetup && earlyBack) {
+    return {
+      profileType: "休息规律型",
+      profileTypeCode: "rest_regular",
+      riskLevel: lowConfidence ? "warning" : "info",
+      riskText: `归寝较早但起床偏晚，整体风险中等；${confidenceText}`,
+      confidenceLevel,
+      confidenceText
+    }
+  }
+  if (lateGetup && lateBack) {
+    return {
+      profileType: "作息风险型",
+      profileTypeCode: "risk",
+      riskLevel: "danger",
+      riskText: `晚起和晚归同时明显，建议重点关注；${confidenceText}`,
+      confidenceLevel,
+      confidenceText
+    }
+  }
+
+  return {
+    profileType: stable ? "普通稳定型" : "普通波动型",
+    profileTypeCode: stable ? "normal_stable" : "normal_wave",
+    riskLevel: lowConfidence || !stable ? "warning" : "info",
+    riskText: stable
+      ? `作息处于中间水平，波动较小；${confidenceText}`
+      : `作息处于中间水平，但波动较大；${confidenceText}`,
+    confidenceLevel,
+    confidenceText
+  }
+}
 
 module.exports = {
   // getup 相关
@@ -699,6 +855,89 @@ module.exports = {
   },
 
   // 通用
+  async getUserBehaviorProfile(userId, days = defaultProfileDays) {
+    days = parseInt(days) || defaultProfileDays
+    days = Math.max(1, Math.min(days, 180))
+
+    const [latestGetupRecord, latestBackRecord] = await Promise.all([
+      GetupRecord.findOne({
+        where: { userId },
+        order: [["createdAt", "DESC"]]
+      }),
+      BackRecord.findOne({
+        where: { userId },
+        order: [["createdAt", "DESC"]]
+      })
+    ])
+    const latestTimes = [latestGetupRecord, latestBackRecord]
+      .filter(Boolean)
+      .map(record => moment(record.createdAt))
+    let endMoment = moment()
+    let windowMode = "current"
+
+    if (latestTimes.length) {
+      const latestMoment = moment.max(latestTimes)
+      const recentStart = moment()
+        .subtract(days - 1, "days")
+        .startOf("day")
+      if (latestMoment.isBefore(recentStart)) {
+        endMoment = latestMoment
+        windowMode = "latestRecord"
+      }
+    }
+
+    const startTime = moment(endMoment)
+      .subtract(days - 1, "days")
+      .startOf("day")
+      .toDate()
+    const endTime = moment(endMoment)
+      .endOf("day")
+      .toDate()
+
+    const [getupRecords, backRecords] = await Promise.all([
+      GetupRecord.findAll({
+        where: {
+          userId,
+          createdAt: {
+            [Op.gt]: startTime,
+            [Op.lt]: endTime
+          }
+        },
+        order: [["createdAt", "ASC"]]
+      }),
+      BackRecord.findAll({
+        where: {
+          userId,
+          createdAt: {
+            [Op.gt]: startTime,
+            [Op.lt]: endTime
+          }
+        },
+        order: [["createdAt", "ASC"]]
+      })
+    ])
+
+    const getup = buildBehaviorDimension(getupRecords, days, getupEarlyPoint)
+    const back = buildBehaviorDimension(backRecords, days, backEarlyPoint)
+    const type = buildProfileType(getup, back)
+    const coverage = Number(
+      (((getup.coverage + back.coverage) / 2) || 0).toFixed(4)
+    )
+
+    return {
+      userId: Number(userId),
+      days,
+      startDate: moment(startTime).format("YYYY-MM-DD"),
+      endDate: moment(endTime).format("YYYY-MM-DD"),
+      windowMode,
+      coverage,
+      getup,
+      back,
+      stable: getup.stable && back.stable,
+      ...type
+    }
+  },
+
   async getUserProbability(type, userId) {
     const user = await User.findById(userId)
     const startTime = user.checkTime

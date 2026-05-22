@@ -92,6 +92,15 @@ router.get("/getUserProbability", async ctx => {
   ctx.body = new ResBody({ data: { getup, back, clean } })
 })
 
+router.get("/getUserBehaviorProfile", async ctx => {
+  let { userId, days } = ctx.request.query
+  if (userId === null || userId === undefined) {
+    userId = ctx.state.user.userId
+  }
+  const profile = await RecordController.getUserBehaviorProfile(userId, days)
+  ctx.body = new ResBody({ data: profile })
+})
+
 router.get("/getRecordTableData", async ctx => {
   let {
     type,

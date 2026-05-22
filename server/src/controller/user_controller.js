@@ -18,6 +18,10 @@ module.exports = {
     const getupProb = await RecordController.getUserProbability("getup", userId)
     const backProb = await RecordController.getUserProbability("back", userId)
     const cleanProb = await RecordController.getUserProbability("clean", userId)
+    const behaviorProfile = await RecordController.getUserBehaviorProfile(
+      userId,
+      30
+    )
     const info = Object.assign(student.dataValues, {
       roomNumber: room.number,
       floorId: floor.id,
@@ -26,7 +30,8 @@ module.exports = {
       buildingName: building.name,
       getupProb,
       backProb,
-      cleanProb
+      cleanProb,
+      behaviorProfile
     })
     return info
   },

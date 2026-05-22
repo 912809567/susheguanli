@@ -57,6 +57,89 @@
           </div>
         </el-col>
       </el-row>
+      <div
+        class="behavior-profile main-card"
+        v-if="studentInfo.behaviorProfile"
+      >
+        <div class="profile-header">
+          <div>
+            <div class="profile-title">作息画像分析</div>
+            <div class="profile-subtitle">
+              统计区间 {{ studentInfo.behaviorProfile.startDate }} ~
+              {{ studentInfo.behaviorProfile.endDate }} · 数据覆盖率
+              {{ formatPercent(studentInfo.behaviorProfile.coverage) }} ·
+              {{ studentInfo.behaviorProfile.confidenceText }}
+            </div>
+          </div>
+          <el-tag
+            :type="getRiskTagType(studentInfo.behaviorProfile.riskLevel)"
+            effect="dark"
+          >
+            {{ studentInfo.behaviorProfile.profileType }}
+          </el-tag>
+        </div>
+        <el-alert
+          :title="studentInfo.behaviorProfile.riskText"
+          :type="getAlertType(studentInfo.behaviorProfile.riskLevel)"
+          :closable="false"
+          show-icon
+        />
+        <el-row :gutter="20" class="profile-grid">
+          <el-col :md="12" :sm="24">
+            <div class="profile-panel">
+              <div class="panel-top">
+                <span>早起指数</span>
+                <strong>{{
+                  formatPercent(studentInfo.behaviorProfile.getup.earlyRate)
+                }}</strong>
+              </div>
+              <el-progress
+                :percentage="
+                  toPercentNumber(studentInfo.behaviorProfile.getup.earlyRate)
+                "
+              />
+              <div class="panel-meta">
+                <span>记录 {{ studentInfo.behaviorProfile.getup.count }} 天</span>
+                <span
+                  >覆盖率
+                  {{
+                    formatPercent(studentInfo.behaviorProfile.getup.coverage)
+                  }}</span
+                >
+                <span>平均 {{ studentInfo.behaviorProfile.getup.avgTime }}</span>
+                <span>{{ studentInfo.behaviorProfile.getup.label }}</span>
+              </div>
+            </div>
+          </el-col>
+          <el-col :md="12" :sm="24">
+            <div class="profile-panel">
+              <div class="panel-top">
+                <span>早归指数</span>
+                <strong>{{
+                  formatPercent(studentInfo.behaviorProfile.back.earlyRate)
+                }}</strong>
+              </div>
+              <el-progress
+                status="success"
+                :percentage="
+                  toPercentNumber(studentInfo.behaviorProfile.back.earlyRate)
+                "
+              />
+              <div class="panel-meta">
+                <span>记录 {{ studentInfo.behaviorProfile.back.count }} 天</span>
+                <span
+                  >覆盖率
+                  {{
+                    formatPercent(studentInfo.behaviorProfile.back.coverage)
+                  }}</span
+                >
+                <span>平均 {{ studentInfo.behaviorProfile.back.avgTime }}</span>
+                <span>{{ studentInfo.behaviorProfile.back.label }}</span>
+              </div>
+            </div>
+          </el-col>
+        </el-row>
+      </div>
       <div class="bottom main-card" style="margin-top: 20px">
         <div class="process-item">
           <span
@@ -150,6 +233,24 @@ export default {
         this.studentInfo = res.data
       })
     },
+    toPercentNumber(value) {
+      return Number(((Number(value) || 0) * 100).toFixed(2))
+    },
+    formatPercent(value) {
+      return `${this.toPercentNumber(value)}%`
+    },
+    getRiskTagType(riskLevel) {
+      const typeMap = {
+        success: 'success',
+        danger: 'danger',
+        warning: 'warning',
+        info: 'info',
+      }
+      return typeMap[riskLevel] || 'info'
+    },
+    getAlertType(riskLevel) {
+      return riskLevel === 'danger' ? 'error' : this.getRiskTagType(riskLevel)
+    },
   },
   mounted() {
     if (this.$route.query.userId) {
@@ -207,6 +308,58 @@ export default {
     }
     :first-child span {
       margin-top: 0px;
+    }
+  }
+  .behavior-profile {
+    margin-top: 20px;
+    .profile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .profile-title {
+      font-size: 22px;
+      font-weight: bold;
+      color: $color-primary;
+      margin-bottom: 8px;
+    }
+    .profile-subtitle {
+      color: #909399;
+      font-size: 14px;
+    }
+    .profile-grid {
+      margin-top: 20px;
+    }
+    .profile-panel {
+      border: 1px solid #ebeef5;
+      border-radius: 5px;
+      padding: 20px;
+      margin-top: 10px;
+    }
+    .panel-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      span {
+        color: #606266;
+        font-weight: bold;
+      }
+      strong {
+        color: #303133;
+        font-size: 24px;
+      }
+    }
+    .panel-meta {
+      display: flex;
+      flex-wrap: wrap;
+      margin: 12px -8px 0;
+      color: #606266;
+      font-size: 13px;
+      span {
+        margin: 4px 8px;
+      }
     }
   }
 }
