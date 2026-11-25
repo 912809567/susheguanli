@@ -1,0 +1,1 @@
+import{u as a,w as u}from"./xlsx-B6DAvdoD.js";function h(m){const{columns:t,rows:p,filename:c,sheetName:i="数据"}=m,l=t.map(e=>e.label),w=p.map(e=>t.map(s=>{const o=e[s.prop];return s.formatter?s.formatter(o,e):o??""})),n=a.aoa_to_sheet([l,...w]);n["!cols"]=t.map(e=>({wch:e.width||16}));const r=a.book_new();a.book_append_sheet(r,n,i),u(r,`${c}.xlsx`)}export{h as e};

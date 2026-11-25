@@ -4,10 +4,11 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node ./scripts/verify_all.js",
+    "verify": "node ./scripts/verify_all.js",
+    "seed": "node ./scripts/seed_demo.js",
     "dev": "nodemon ./src/app.js",
-    "start": "node ./src/app.js",
-    "serve": "vue-cli-service serve"
+    "start": "node ./src/app.js"
   },
   "author": "",
   "license": "ISC",
@@ -25,7 +26,8 @@
     "lodash": "^4.17.15",
     "moment": "^2.24.0",
     "mysql2": "^3.22.3",
-    "sequelize": "^5.21.3"
+    "sequelize": "^5.21.3",
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "eslint": "^6.6.0",

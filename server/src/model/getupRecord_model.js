@@ -8,7 +8,11 @@ GetupRedcord.init(
   {
     sequelize: db.sequelize,
     modelName: "getupRecord",
-    paranoid: true
+    paranoid: true,
+    indexes: [
+      { fields: ["userId", "createdAt"] },
+      { fields: ["roomId", "createdAt"] }
+    ]
   }
 )
 

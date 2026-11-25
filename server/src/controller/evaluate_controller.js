@@ -1,13 +1,17 @@
-const _ = require("lodash")
-const { User } = require("../model")
-
 module.exports = {
   async getEvaluatesInfo(evaluates) {
-    const cpEvaluates = _.cloneDeep(evaluates)
-    for (let evaluate of cpEvaluates) {
-      const creator = await evaluate.getUser()
-      evaluate.dataValues.userName = creator.name
+    const result = []
+    for (const evaluate of evaluates) {
+      const plain = evaluate.toJSON ? evaluate.toJSON() : { ...evaluate }
+      if (plain.user && plain.user.name) {
+        plain.userName = plain.user.name
+      } else if (evaluate.getUser) {
+        const creator = await evaluate.getUser()
+        plain.userName = creator ? creator.name : "未知"
+      }
+      delete plain.user
+      result.push(plain)
     }
-    return cpEvaluates
+    return result
   }
 }

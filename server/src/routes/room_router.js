@@ -1,4 +1,5 @@
 const Router = require("koa-router")
+const { Op, fn, col } = require("sequelize")
 const ResBody = require("../struct/ResBody")
 const { Room, Floor, User, Building } = require("../model")
 const router = new Router()
@@ -12,17 +13,27 @@ router.get("/getRooms", async ctx => {
     rooms = await Room.findAll({ where: { buildingId } })
   } else if (buildingId && layer) {
     const floor = await Floor.findOne({ where: { buildingId, layer } })
-    rooms = await Room.findAll({ where: { floorId: floor.id } })
+    rooms = floor ? await Room.findAll({ where: { floorId: floor.id } }) : []
   } else {
     rooms = await Room.findAll()
   }
-  // 计算每个房间当前的人数
-  for (let index in rooms) {
-    const room = rooms[index]
-    const roomId = room.id
-    const currentPeopleNum = await User.count({ where: { roomId } })
+
+  const roomIds = rooms.map(r => r.id)
+  let countMap = {}
+  if (roomIds.length) {
+    const counts = await User.findAll({
+      where: { roomId: { [Op.in]: roomIds } },
+      attributes: ["roomId", [fn("COUNT", col("id")), "cnt"]],
+      group: ["roomId"],
+      raw: true
+    })
+    countMap = Object.fromEntries(counts.map(r => [r.roomId, Number(r.cnt)]))
+  }
+
+  for (const room of rooms) {
+    const currentPeopleNum = countMap[room.id] || 0
     room.dataValues.currentPeopleNum = currentPeopleNum
-    room.dataValues.isFull = Boolean(currentPeopleNum === room.peopleNum)
+    room.dataValues.isFull = Boolean(currentPeopleNum >= room.peopleNum)
   }
   ctx.body = new ResBody({
     data: { rooms }

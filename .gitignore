@@ -1,3 +1,5 @@
 node_modules/
 .claude/
 server-run*.log
+.env
+server/.env

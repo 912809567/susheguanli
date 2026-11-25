@@ -1,67 +1,90 @@
-const { User } = require("../model")
-const _ = require("lodash")
+const { User, Room, Floor, Building } = require("../model")
 const RecordController = require("./record_controller")
 
+function formatStudentWithLocation(userInstance) {
+  const plain = userInstance.toJSON ? userInstance.toJSON() : { ...userInstance }
+  delete plain.password
+  delete plain.deletedAt
+  const room = plain.room || null
+  const floor = room && room.floor ? room.floor : null
+  const building =
+    room && room.building
+      ? room.building
+      : floor && floor.building
+      ? floor.building
+      : null
+  delete plain.room
+  return Object.assign(plain, {
+    roomNumber: room ? room.number : null,
+    floorId: floor ? floor.id : null,
+    floorLayer: floor ? floor.layer : null,
+    buildingId: building ? building.id : null,
+    buildingName: building ? building.name : null
+  })
+}
+
 module.exports = {
+  formatStudentWithLocation,
+
   /**
-   * 获取学生用户的完整信息
+   * 获取学生用户的完整信息（含作息概率和 30 天作息画像）
    * @param {Number} userId
    */
   async getStudentInfo(userId) {
     const student = await User.findOne({
       where: { id: userId },
-      attributes: { exclude: ["password", "deletedAt"] }
+      include: [
+        {
+          model: Room,
+          include: [{ model: Floor }, { model: Building }]
+        }
+      ]
     })
-    const room = await student.getRoom()
-    const floor = await room.getFloor()
-    const building = await floor.getBuilding()
-    const getupProb = await RecordController.getUserProbability("getup", userId)
-    const backProb = await RecordController.getUserProbability("back", userId)
-    const cleanProb = await RecordController.getUserProbability("clean", userId)
-    const behaviorProfile = await RecordController.getUserBehaviorProfile(
-      userId,
-      30
-    )
-    const info = Object.assign(student.dataValues, {
-      roomNumber: room.number,
-      floorId: floor.id,
-      floorLayer: floor.layer,
-      buildingId: building.id,
-      buildingName: building.name,
+    if (!student) {
+      throw new Error("404-未找到该学生信息")
+    }
+    const baseInfo = formatStudentWithLocation(student)
+    const [getupProb, backProb, cleanProb, behaviorProfile] = await Promise.all([
+      RecordController.getUserProbability("getup", userId),
+      RecordController.getUserProbability("back", userId),
+      RecordController.getUserProbability("clean", userId),
+      RecordController.getUserBehaviorProfile(userId, 30)
+    ])
+    return Object.assign(baseInfo, {
       getupProb,
       backProb,
       cleanProb,
       behaviorProfile
     })
-    return info
   },
 
   /**
-   * 获取学生用户们的完整信息
+   * 批量获取学生用户们的基础+位置信息（单次联表，消除 N+1）
    * @param {Array} users
    */
   async getStudentsInfo(users) {
-    const cloneUsers = _.cloneDeep(users)
-    for (let user of cloneUsers) {
-      delete user.dataValues.password
-      delete user.dataValues.deletedAt
-      const room = await user.getRoom()
-      const floor = await room.getFloor()
-      const building = await floor.getBuilding()
-      Object.assign(user.dataValues, {
-        roomNumber: room.number,
-        floorId: floor.id,
-        floorLayer: floor.layer,
-        buildingId: building.id,
-        buildingName: building.name
-      })
+    if (!users || !users.length) {
+      return []
     }
-    return cloneUsers
+    const ids = users.map(u => u.id)
+    const fullUsers = await User.findAll({
+      where: { id: ids },
+      include: [
+        {
+          model: Room,
+          include: [{ model: Floor }, { model: Building }]
+        }
+      ]
+    })
+    const map = new Map(fullUsers.map(u => [u.id, formatStudentWithLocation(u)]))
+    return ids.map(id => map.get(id)).filter(Boolean)
   },
 
   async setStudentRoomNull(id) {
     const student = await User.findOne({ where: { id, role: "student" } })
-    const result = await student.update({ roomId: null })
-    return result
+    if (!student) {
+      return null
+    }
+    return await student.update({ roomId: null })
   }
 }

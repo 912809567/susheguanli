@@ -1,17 +1,19 @@
-const { Floor } = require("../model")
+const { User, Room, Floor, Building } = require("../model")
 
 module.exports = {
   getStudents: async function(floorId) {
-    const { getStudentInfo } = require("./user_controller")
-    let users = []
-    const floor = await Floor.findOne({ where: { id: floorId } })
-    const rooms = await floor.getRooms()
-    for (let room of rooms) {
-      const roomUsers = await room.getUsers()
-      for (let user of roomUsers) {
-        users.push(await getStudentInfo(user.id))
-      }
-    }
-    return users
+    const { formatStudentWithLocation } = require("./user_controller")
+    const users = await User.findAll({
+      where: { role: "student" },
+      include: [
+        {
+          model: Room,
+          where: { floorId },
+          required: true,
+          include: [{ model: Floor }, { model: Building }]
+        }
+      ]
+    })
+    return users.map(formatStudentWithLocation)
   }
 }

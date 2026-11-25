@@ -3,7 +3,6 @@ const React = require("react");
 const ReactDOMServer = require("react-dom/server");
 const sharp = require("sharp");
 
-// Icon rendering utilities
 function renderIconSvg(IconComponent, color = "#000000", size = 256) {
   return ReactDOMServer.renderToStaticMarkup(
     React.createElement(IconComponent, { color, size: String(size) })
@@ -17,1230 +16,479 @@ async function iconToBase64Png(IconComponent, color, size = 256) {
 }
 
 async function main() {
-  // Load icons
-  const { FaBuilding, FaLayerGroup, FaDoorOpen, FaUsers, FaClipboardList, FaStar, FaShieldAlt, FaDatabase, FaChartBar, FaBroom, FaCheckCircle, FaCog, FaUserCog, FaClock, FaMoon, FaSun } = require("react-icons/fa");
+  const {
+    FaBuilding,
+    FaLayerGroup,
+    FaUsers,
+    FaShieldAlt,
+    FaDatabase,
+    FaChartBar,
+    FaCheckCircle,
+    FaClock,
+    FaMagic,
+    FaMobileAlt,
+    FaDesktop,
+    FaBolt,
+    FaDocker,
+    FaBroadcastTower,
+    FaMoon,
+    FaFileExcel
+  } = require("react-icons/fa");
 
   const pres = new pptxgen();
   pres.layout = "LAYOUT_16x9";
-  pres.author = "Dormitory Management System";
-  pres.title = "宿舍管理系统";
+  pres.author = "GDUT Dormitory Management System v2.0";
+  pres.title = "广东工业大学学生宿舍管理系统 v2.0";
 
-  // Color palette
+  // 广工主题现代配色
   const C = {
-    primaryDark: "0F4C5C",
-    primary: "1A7A7B",
-    primaryLight: "2E9C9D",
-    accent: "E08D3D",
-    accentLight: "F0B87B",
-    dark: "1E293B",
-    darkGray: "334155",
-    muted: "64748B",
-    lightBg: "F0F4F8",
-    lighterBg: "F8FAFC",
+    primary: "981A44",
+    primaryDark: "6A1130",
+    navy: "233142",
+    navyDark: "141D2B",
+    gold: "C99736",
+    goldLight: "F0CF85",
+    green: "1F8A70",
+    danger: "D43F3A",
+    muted: "6B7280",
+    text: "1F2937",
+    bg: "F5F6FA",
     white: "FFFFFF",
-    green: "059669",
-    red: "DC2626",
-    cardBorder: "E2E8F0",
+    border: "E5E7EB"
   };
 
-  // Factory functions to avoid object reuse issues
-  const makeShadow = () => ({ type: "outer", color: "000000", blur: 6, offset: 2, angle: 135, opacity: 0.1 });
-  const makeCardShadow = () => ({ type: "outer", color: "000000", blur: 4, offset: 1, angle: 135, opacity: 0.08 });
+  const icons = {
+    building: await iconToBase64Png(FaBuilding, "#" + C.primary),
+    layer: await iconToBase64Png(FaLayerGroup, "#" + C.primary),
+    users: await iconToBase64Png(FaUsers, "#" + C.navy),
+    shield: await iconToBase64Png(FaShieldAlt, "#" + C.primary),
+    db: await iconToBase64Png(FaDatabase, "#" + C.navy),
+    chart: await iconToBase64Png(FaChartBar, "#" + C.primary),
+    check: await iconToBase64Png(FaCheckCircle, "#" + C.green),
+    clock: await iconToBase64Png(FaClock, "#" + C.gold),
+    magic: await iconToBase64Png(FaMagic, "#" + C.primary),
+    mobile: await iconToBase64Png(FaMobileAlt, "#" + C.green),
+    desktop: await iconToBase64Png(FaDesktop, "#" + C.primary),
+    bolt: await iconToBase64Png(FaBolt, "#" + C.gold),
+    docker: await iconToBase64Png(FaDocker, "#" + C.navy),
+    ws: await iconToBase64Png(FaBroadcastTower, "#" + C.green),
+    moon: await iconToBase64Png(FaMoon, "#" + C.navy),
+    excel: await iconToBase64Png(FaFileExcel, "#" + C.green)
+  };
 
-  // Pre-render icons
-  const iconBuilding = await iconToBase64Png(FaBuilding, "#" + C.primary, 256);
-  const iconFloor = await iconToBase64Png(FaLayerGroup, "#" + C.primary, 256);
-  const iconRoom = await iconToBase64Png(FaDoorOpen, "#" + C.primary, 256);
-  const iconUsers = await iconToBase64Png(FaUsers, "#" + C.primary, 256);
-  const iconRecords = await iconToBase64Png(FaClipboardList, "#" + C.primary, 256);
-  const iconStar = await iconToBase64Png(FaStar, "#" + C.accent, 256);
-  const iconShield = await iconToBase64Png(FaShieldAlt, "#" + C.primary, 256);
-  const iconDatabase = await iconToBase64Png(FaDatabase, "#" + C.primary, 256);
-  const iconChart = await iconToBase64Png(FaChartBar, "#" + C.primary, 256);
-  const iconBroom = await iconToBase64Png(FaBroom, "#" + C.primary, 256);
-  const iconCheck = await iconToBase64Png(FaCheckCircle, "#" + C.green, 256);
-  const iconCog = await iconToBase64Png(FaCog, "#" + C.primary, 256);
-  const iconUserCog = await iconToBase64Png(FaUserCog, "#" + C.primary, 256);
-  const iconClock = await iconToBase64Png(FaClock, "#" + C.primary, 256);
-  const iconMoon = await iconToBase64Png(FaMoon, "#" + C.muted, 256);
-  const iconSun = await iconToBase64Png(FaSun, "#" + C.accent, 256);
-  const iconWhiteCheck = await iconToBase64Png(FaCheckCircle, "#FFFFFF", 256);
-
-  // ============================================================
-  // SLIDE 1: TITLE SLIDE
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.primaryDark };
-
-    // Decorative top bar
+  function addHeader(slide, title, subtitle, pageNo) {
+    slide.background = { color: C.bg };
     slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06,
-      fill: { color: C.accent },
+      x: 0,
+      y: 0,
+      w: 10,
+      h: 0.08,
+      fill: { color: C.primary }
     });
-
-    // Left accent line
     slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0.8, y: 1.8, w: 0.06, h: 1.8,
-      fill: { color: C.accent },
+      x: 0.55,
+      y: 0.36,
+      w: 0.08,
+      h: 0.42,
+      fill: { color: C.gold }
     });
-
-    // Title
-    slide.addText("宿舍管理系统", {
-      x: 1.2, y: 1.8, w: 8, h: 1.0,
-      fontSize: 44, fontFace: "Microsoft YaHei",
-      color: C.white, bold: true, margin: 0,
+    slide.addText(title, {
+      x: 0.72,
+      y: 0.3,
+      w: 7.5,
+      h: 0.45,
+      fontSize: 24,
+      fontFace: "Microsoft YaHei",
+      color: C.text,
+      bold: true,
+      margin: 0
     });
-
-    // Subtitle
-    slide.addText("Dormitory Management System", {
-      x: 1.2, y: 2.7, w: 8, h: 0.5,
-      fontSize: 20, fontFace: "Calibri",
-      color: C.accentLight, margin: 0,
+    slide.addText(subtitle, {
+      x: 0.72,
+      y: 0.74,
+      w: 8.2,
+      h: 0.28,
+      fontSize: 11,
+      fontFace: "Microsoft YaHei",
+      color: C.muted,
+      margin: 0
     });
-
-    // Description
-    slide.addText("高效管理宿舍楼宇、学生信息与日常记录的一站式平台", {
-      x: 1.2, y: 3.4, w: 7, h: 0.5,
-      fontSize: 14, fontFace: "Microsoft YaHei",
-      color: C.muted, margin: 0,
-    });
-
-    // Bottom bar
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 5.225, w: 10, h: 0.4,
-      fill: { color: C.primary },
+    slide.addText(`GDUT Dormitory v2.0  |  ${pageNo}`, {
+      x: 7.4,
+      y: 5.26,
+      w: 2.1,
+      h: 0.24,
+      fontSize: 9,
+      fontFace: "Calibri",
+      color: C.muted,
+      align: "right"
     });
   }
 
-  // ============================================================
-  // SLIDE 2: PROJECT OVERVIEW
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    // Top accent bar
+  function addCard(slide, { x, y, w, h, title, desc, icon, accentColor = C.primary }) {
+    slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+      x,
+      y,
+      w,
+      h,
+      rectRadius: 0.08,
+      fill: { color: C.white },
+      line: { color: C.border, pt: 1 }
+    });
     slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06,
-      fill: { color: C.primary },
+      x: x + 0.01,
+      y,
+      w: w - 0.02,
+      h: 0.05,
+      fill: { color: accentColor }
     });
-
-    // Section header
-    slide.addText("项目概述", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 32, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-    slide.addText("PROJECT OVERVIEW", {
-      x: 0.6, y: 0.82, w: 5, h: 0.35,
-      fontSize: 11, fontFace: "Calibri",
-      color: C.muted, charSpacing: 4, margin: 0,
-    });
-
-    // Stats row - 4 cards
-    const stats = [
-      { num: "4", label: "核心功能模块", icon: iconCog },
-      { num: "7", label: "RESTful API 接口", icon: iconDatabase },
-      { num: "10+", label: "数据库表", icon: iconDatabase },
-      { num: "3", label: "用户角色", icon: iconUsers },
-    ];
-
-    stats.forEach((stat, i) => {
-      const x = 0.5 + i * 2.3;
-      const y = 1.4;
-
-      // Card background
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 2.0, h: 1.6,
-        fill: { color: C.lightBg },
-        shadow: makeCardShadow(),
-      });
-
-      // Left accent
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 0.055, h: 1.6,
-        fill: { color: C.primary },
-      });
-
-      // Icon
-      slide.addImage({
-        data: stat.icon,
-        x: x + 0.15, y: y + 0.2, w: 0.4, h: 0.4,
-      });
-
-      // Number
-      slide.addText(stat.num, {
-        x: x + 0.6, y: y + 0.15, w: 1.2, h: 0.55,
-        fontSize: 30, fontFace: "Calibri",
-        color: C.primary, bold: true, margin: 0,
-      });
-
-      // Label
-      slide.addText(stat.label, {
-        x: x + 0.6, y: y + 0.68, w: 1.2, h: 0.3,
-        fontSize: 11, fontFace: "Microsoft YaHei",
-        color: C.muted, margin: 0,
-      });
-    });
-
-    // Bottom description area
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0.5, y: 3.35, w: 9.0, h: 1.8,
-      fill: { color: C.lighterBg },
-    });
-
-    slide.addText("系统简介", {
-      x: 0.8, y: 3.5, w: 3, h: 0.4,
-      fontSize: 18, fontFace: "Microsoft YaHei",
-      color: C.primary, bold: true, margin: 0,
-    });
-
-    slide.addText([
-      { text: "本系统是一套完整的宿舍管理解决方案，覆盖楼宇管理、房间分配、学生信息、保洁记录、", options: { breakLine: true } },
-      { text: "起床记录、归宿记录及宿舍评价等全方位功能。采用前后端分离架构，支持多角色权限控制，", options: { breakLine: true } },
-      { text: "为高校宿舍管理提供高效、便捷的数字化工具。", options: {} },
-    ], {
-      x: 0.8, y: 4.0, w: 8.4, h: 1.0,
-      fontSize: 13, fontFace: "Microsoft YaHei",
-      color: C.darkGray, lineSpacingMultiple: 1.6, margin: 0,
-    });
-  }
-
-  // ============================================================
-  // SLIDE 3: TECH ARCHITECTURE
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
-    });
-
-    slide.addText("技术架构", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 32, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-    slide.addText("TECHNICAL ARCHITECTURE", {
-      x: 0.6, y: 0.82, w: 5, h: 0.35,
-      fontSize: 11, fontFace: "Calibri",
-      color: C.muted, charSpacing: 4, margin: 0,
-    });
-
-    // Three-column architecture
-    const layers = [
-      {
-        title: "前端层",
-        subtitle: "Frontend",
-        color: C.primary,
-        items: ["Vue 2.6", "Element UI", "ECharts", "Vuex", "Vue Router", "Axios"],
-        icon: iconChart,
-      },
-      {
-        title: "后端层",
-        subtitle: "Backend",
-        color: C.primaryLight,
-        items: ["Node.js", "Koa2", "JWT 认证", "Sequelize ORM", "RESTful API", "中间件"],
-        icon: iconCog,
-      },
-      {
-        title: "数据层",
-        subtitle: "Database",
-        color: C.green,
-        items: ["MySQL 8.0", "软删除支持", "外键约束", "索引优化", "Sequelize", "迁移脚本"],
-        icon: iconDatabase,
-      },
-    ];
-
-    layers.forEach((layer, i) => {
-      const x = 0.4 + i * 3.15;
-      const y = 1.4;
-
-      // Card
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 2.95, h: 3.8,
-        fill: { color: C.lightBg },
-        shadow: makeCardShadow(),
-      });
-
-      // Top colored bar
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 2.95, h: 0.06,
-        fill: { color: layer.color },
-      });
-
-      // Icon in circle
-      slide.addShape(pres.shapes.OVAL, {
-        x: x + 1.1, y: y + 0.25, w: 0.7, h: 0.7,
-        fill: { color: layer.color },
-      });
-      slide.addImage({
-        data: layer.icon,
-        x: x + 1.21, y: y + 0.36, w: 0.48, h: 0.48,
-      });
-
-      // Title
-      slide.addText(layer.title, {
-        x: x + 0.15, y: y + 1.1, w: 2.65, h: 0.4,
-        fontSize: 17, fontFace: "Microsoft YaHei",
-        color: C.dark, bold: true, align: "center", margin: 0,
-      });
-      slide.addText(layer.subtitle, {
-        x: x + 0.15, y: y + 1.45, w: 2.65, h: 0.3,
-        fontSize: 10, fontFace: "Calibri",
-        color: C.muted, align: "center", charSpacing: 3, margin: 0,
-      });
-
-      // Items
-      const itemTexts = layer.items.map((item, idx) => ({
-        text: item,
-        options: { bullet: true, breakLine: idx < layer.items.length - 1 },
-      }));
-
-      slide.addText(itemTexts, {
-        x: x + 0.3, y: y + 1.9, w: 2.4, h: 1.7,
-        fontSize: 12, fontFace: "Microsoft YaHei",
-        color: C.darkGray, paraSpaceAfter: 6, margin: 0,
-      });
-    });
-  }
-
-  // ============================================================
-  // SLIDE 4: DATABASE DESIGN
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
-    });
-
-    slide.addText("数据库设计", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 32, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-    slide.addText("DATABASE DESIGN", {
-      x: 0.6, y: 0.82, w: 5, h: 0.35,
-      fontSize: 11, fontFace: "Calibri",
-      color: C.muted, charSpacing: 4, margin: 0,
-    });
-
-    // Database tables in card layout
-    const tables = [
-      { name: "buildings", cn: "楼宇表", desc: "存储宿舍楼宇信息" },
-      { name: "floors", cn: "楼层表", desc: "楼层信息，关联楼宇与保洁员" },
-      { name: "rooms", cn: "房间表", desc: "宿舍房间，关联楼层" },
-      { name: "users", cn: "用户表", desc: "系统用户基础信息" },
-      { name: "roles", cn: "角色表", desc: "用户角色与权限定义" },
-      { name: "admins", cn: "管理员表", desc: "楼宇管理员关联" },
-      { name: "cleaners", cn: "保洁员表", desc: "保洁人员信息，关联楼宇" },
-      { name: "evaluates", cn: "评价表", desc: "宿舍卫生评分与备注" },
-      { name: "cleanrecords", cn: "保洁记录表", desc: "房间保洁历史记录" },
-      { name: "getuprecords", cn: "起床记录表", desc: "学生起床打卡记录" },
-      { name: "backrecords", cn: "归宿记录表", desc: "学生归宿签到记录" },
-    ];
-
-    // Grid layout: 2 rows x variable columns
-    const cardW = 1.68;
-    const cardH = 1.25;
-    const startX = 0.4;
-    const startY = 1.35;
-    const gapX = 0.12;
-    const gapY = 0.12;
-    const cols = 5;
-
-    tables.forEach((t, i) => {
-      const col = i % cols;
-      const row = Math.floor(i / cols);
-      const x = startX + col * (cardW + gapX);
-      const y = startY + row * (cardH + gapY + 0.25);
-
-      // Card
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: cardW, h: cardH,
-        fill: { color: C.lighterBg },
-        shadow: makeCardShadow(),
-      });
-
-      // Top accent line
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: cardW, h: 0.05,
-        fill: { color: i < 5 ? C.primary : C.primaryLight },
-      });
-
-      // Table name (English)
-      slide.addText(t.name, {
-        x: x + 0.1, y: y + 0.15, w: cardW - 0.2, h: 0.3,
-        fontSize: 9, fontFace: "Consolas",
-        color: C.primary, margin: 0,
-      });
-
-      // Chinese name
-      slide.addText(t.cn, {
-        x: x + 0.1, y: y + 0.45, w: cardW - 0.2, h: 0.3,
-        fontSize: 13, fontFace: "Microsoft YaHei",
-        color: C.dark, bold: true, margin: 0,
-      });
-
-      // Description
-      slide.addText(t.desc, {
-        x: x + 0.1, y: y + 0.78, w: cardW - 0.2, h: 0.3,
-        fontSize: 9, fontFace: "Microsoft YaHei",
-        color: C.muted, margin: 0,
-      });
-    });
-  }
-
-  // ============================================================
-  // SLIDE 5: BUILDING & FLOOR MANAGEMENT
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
-    });
-
-    slide.addText("楼宇与楼层管理", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 28, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // Left column - Building Management
-    const leftX = 0.5;
-    const leftY = 1.2;
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: leftX, y: leftY, w: 4.3, h: 3.9,
-      fill: { color: C.lightBg },
-      shadow: makeCardShadow(),
-    });
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: leftX, y: leftY, w: 4.3, h: 0.06,
-      fill: { color: C.primary },
-    });
-
-    slide.addImage({
-      data: iconBuilding,
-      x: leftX + 0.3, y: leftY + 0.25, w: 0.45, h: 0.45,
-    });
-
-    slide.addText("楼宇管理", {
-      x: leftX + 0.9, y: leftY + 0.25, w: 3, h: 0.45,
-      fontSize: 20, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    slide.addText([
-      { text: "宿舍楼宇的增删改查操作", options: { bullet: true, breakLine: true } },
-      { text: "支持楼宇名称管理与软删除", options: { bullet: true, breakLine: true } },
-      { text: "楼层归属楼宇，支持多楼层配置", options: { bullet: true, breakLine: true } },
-      { text: "每层可分配专属保洁员", options: { bullet: true } },
-    ], {
-      x: leftX + 0.4, y: leftY + 0.95, w: 3.6, h: 1.6,
-      fontSize: 13, fontFace: "Microsoft YaHei",
-      color: C.darkGray, paraSpaceAfter: 8, margin: 0,
-    });
-
-    // Cleaner management section
-    slide.addImage({
-      data: iconBroom,
-      x: leftX + 0.3, y: leftY + 2.65, w: 0.4, h: 0.4,
-    });
-
-    slide.addText("保洁员管理", {
-      x: leftX + 0.85, y: leftY + 2.65, w: 3, h: 0.4,
-      fontSize: 18, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    slide.addText([
-      { text: "保洁人员信息（姓名、电话）", options: { bullet: true, breakLine: true } },
-      { text: "按楼宇分配保洁责任范围", options: { bullet: true, breakLine: true } },
-      { text: "与楼层一对一绑定", options: { bullet: true } },
-    ], {
-      x: leftX + 0.4, y: leftY + 3.2, w: 3.6, h: 0.8,
-      fontSize: 12, fontFace: "Microsoft YaHei",
-      color: C.darkGray, paraSpaceAfter: 6, margin: 0,
-    });
-
-    // Right column - Floor hierarchy illustration
-    const rightX = 5.2;
-    const rightY = 1.2;
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: rightX, y: rightY, w: 4.3, h: 3.9,
-      fill: { color: C.lighterBg },
-      shadow: makeCardShadow(),
-    });
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: rightX, y: rightY, w: 4.3, h: 0.06,
-      fill: { color: C.primaryLight },
-    });
-
-    slide.addText("层级结构示意", {
-      x: rightX + 0.3, y: rightY + 0.25, w: 3.5, h: 0.45,
-      fontSize: 18, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // Building box
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: rightX + 0.5, y: rightY + 0.95, w: 3.3, h: 0.55,
-      fill: { color: C.primary },
-    });
-    slide.addText("楼宇 (Buildings) — 如: 西三、西四、西五", {
-      x: rightX + 0.5, y: rightY + 0.95, w: 3.3, h: 0.55,
-      fontSize: 12, fontFace: "Microsoft YaHei",
-      color: C.white, align: "center", valign: "middle", margin: 0,
-    });
-
-    // Arrow down
-    slide.addText("▼", {
-      x: rightX + 1.8, y: rightY + 1.5, w: 0.7, h: 0.3,
-      fontSize: 14, fontFace: "Arial",
-      color: C.muted, align: "center", margin: 0,
-    });
-
-    // Floor boxes in a row
-    const floorColors = [C.primaryLight, C.green, C.accent, C.primaryLight, C.green];
-    for (let f = 0; f < 5; f++) {
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x: rightX + 0.3 + f * 0.78, y: rightY + 1.85, w: 0.68, h: 0.5,
-        fill: { color: floorColors[f], transparency: 30 },
-      });
-      slide.addText(`${f + 1}F`, {
-        x: rightX + 0.3 + f * 0.78, y: rightY + 1.85, w: 0.68, h: 0.5,
-        fontSize: 13, fontFace: "Calibri",
-        color: C.dark, align: "center", valign: "middle", bold: true, margin: 0,
-      });
+    if (icon) {
+      slide.addImage({ data: icon, x: x + 0.2, y: y + 0.22, w: 0.36, h: 0.36 });
     }
-
-    // Arrow down
-    slide.addText("▼", {
-      x: rightX + 1.8, y: rightY + 2.35, w: 0.7, h: 0.3,
-      fontSize: 14, fontFace: "Arial",
-      color: C.muted, align: "center", margin: 0,
+    slide.addText(title, {
+      x: icon ? x + 0.66 : x + 0.2,
+      y: y + 0.2,
+      w: w - (icon ? 0.8 : 0.4),
+      h: 0.36,
+      fontSize: 14,
+      fontFace: "Microsoft YaHei",
+      color: C.text,
+      bold: true,
+      margin: 0
     });
-
-    // Room boxes
-    slide.addText("房间 (Rooms) — 每层多个房间，如 101、102...", {
-      x: rightX + 0.5, y: rightY + 2.7, w: 3.3, h: 0.45,
-      fontSize: 12, fontFace: "Microsoft YaHei",
-      color: C.dark, align: "center", valign: "middle", margin: 0,
-    });
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: rightX + 0.5, y: rightY + 2.7, w: 3.3, h: 0.45,
-      fill: { color: C.lightBg },
-    });
-
-    slide.addText("每层关联专属保洁员 → 负责该层所有房间", {
-      x: rightX + 0.3, y: rightY + 3.35, w: 3.7, h: 0.4,
-      fontSize: 12, fontFace: "Microsoft YaHei",
-      color: C.accent, align: "center", margin: 0,
+    slide.addText(desc, {
+      x: x + 0.2,
+      y: y + 0.66,
+      w: w - 0.4,
+      h: h - 0.8,
+      fontSize: 11,
+      fontFace: "Microsoft YaHei",
+      color: C.muted,
+      valign: "top",
+      margin: 0
     });
   }
 
-  // ============================================================
-  // SLIDE 6: ROOM & USER MANAGEMENT
-  // ============================================================
+  // SLIDE 1: 封面
   {
     const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
+    slide.background = { color: C.navyDark };
+    slide.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 10, h: 0.1, fill: { color: C.gold } });
+    slide.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0.1, w: 0.35, h: 5.525, fill: { color: C.primary } });
+    slide.addText("GRADUATION PROJECT  ·  VERSION 2.0", {
+      x: 0.9,
+      y: 1.15,
+      w: 8,
+      h: 0.35,
+      fontSize: 12,
+      fontFace: "Calibri",
+      color: C.goldLight,
+      bold: true
+    });
+    slide.addText("广东工业大学学生宿舍管理系统", {
+      x: 0.9,
+      y: 1.6,
+      w: 8.6,
+      h: 0.9,
+      fontSize: 36,
+      fontFace: "Microsoft YaHei",
+      color: C.white,
+      bold: true
+    });
+    slide.addText("现代全栈架构 × 作息行为画像 × 智能分宿匹配 × 实时房态大屏", {
+      x: 0.9,
+      y: 2.55,
+      w: 8.4,
+      h: 0.5,
+      fontSize: 16,
+      fontFace: "Microsoft YaHei",
+      color: "E5E7EB"
     });
 
-    slide.addText("房间与用户管理", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 28, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // Room management card
-    const leftX = 0.5;
-    const leftY = 1.2;
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: leftX, y: leftY, w: 4.3, h: 4.0,
-      fill: { color: C.lightBg },
-      shadow: makeCardShadow(),
-    });
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: leftX, y: leftY, w: 4.3, h: 0.06,
-      fill: { color: C.primary },
-    });
-
-    slide.addImage({
-      data: iconRoom,
-      x: leftX + 0.3, y: leftY + 0.25, w: 0.45, h: 0.45,
-    });
-    slide.addText("房间管理", {
-      x: leftX + 0.9, y: leftY + 0.25, w: 3, h: 0.45,
-      fontSize: 20, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    slide.addText([
-      { text: "房间归属楼层，按楼宇-楼层组织", options: { bullet: true, breakLine: true } },
-      { text: "支持房间信息增删改查", options: { bullet: true, breakLine: true } },
-      { text: "软删除机制，数据可恢复", options: { bullet: true, breakLine: true } },
-      { text: "房间与学生入住关联", options: { bullet: true } },
-    ], {
-      x: leftX + 0.3, y: leftY + 0.9, w: 3.7, h: 1.4,
-      fontSize: 13, fontFace: "Microsoft YaHei",
-      color: C.darkGray, paraSpaceAfter: 8, margin: 0,
-    });
-
-    // Separator line
-    slide.addShape(pres.shapes.LINE, {
-      x: leftX + 0.3, y: leftY + 2.45, w: 3.7, h: 0,
-      line: { color: C.cardBorder, width: 0.5 },
-    });
-
-    slide.addImage({
-      data: iconUserCog,
-      x: leftX + 0.3, y: leftY + 2.65, w: 0.4, h: 0.4,
-    });
-    slide.addText("用户角色体系", {
-      x: leftX + 0.85, y: leftY + 2.65, w: 3, h: 0.4,
-      fontSize: 18, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // Role badges
-    const roles = ["管理员", "学生", "保洁员"];
-    const roleColors = [C.primary, C.green, C.accent];
-    roles.forEach((r, ri) => {
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x: leftX + 0.3 + ri * 1.35, y: leftY + 3.2, w: 1.2, h: 0.4,
-        fill: { color: roleColors[ri], transparency: 15 },
+    const badges = ["Vue 3 + TypeScript", "ECharts 5 + WebSocket", "Koa + Sequelize", "Redis + Docker"];
+    badges.forEach((txt, i) => {
+      slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+        x: 0.9 + i * 2.15,
+        y: 3.45,
+        w: 1.98,
+        h: 0.42,
+        rectRadius: 0.08,
+        fill: { color: i === 0 ? C.primary : C.navy },
+        line: { color: C.gold, pt: 0.8 }
       });
-      slide.addText(r, {
-        x: leftX + 0.3 + ri * 1.35, y: leftY + 3.2, w: 1.2, h: 0.4,
-        fontSize: 13, fontFace: "Microsoft YaHei",
-        color: roleColors[ri], align: "center", valign: "middle", bold: true, margin: 0,
+      slide.addText(txt, {
+        x: 0.9 + i * 2.15,
+        y: 3.47,
+        w: 1.98,
+        h: 0.38,
+        fontSize: 11,
+        fontFace: "Calibri",
+        color: C.white,
+        align: "center",
+        valign: "middle",
+        bold: true
       });
     });
 
-    // Right card - JWT Auth
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 5.2, y: leftY, w: 4.3, h: 4.0,
-      fill: { color: C.lighterBg },
-      shadow: makeCardShadow(),
-    });
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 5.2, y: leftY, w: 4.3, h: 0.06,
-      fill: { color: C.accent },
-    });
-
-    slide.addImage({
-      data: iconShield,
-      x: 5.5, y: leftY + 0.25, w: 0.45, h: 0.45,
-    });
-    slide.addText("JWT 认证与安全", {
-      x: 6.1, y: leftY + 0.25, w: 3, h: 0.45,
-      fontSize: 20, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    slide.addText([
-      { text: "基于 JWT 的用户认证机制", options: { bullet: true, breakLine: true } },
-      { text: "Token 有效期 14 天", options: { bullet: true, breakLine: true } },
-      { text: "最多 3 台设备同时在线", options: { bullet: true, breakLine: true } },
-      { text: "密码加盐哈希存储 (bcrypt)", options: { bullet: true, breakLine: true } },
-      { text: "中间件验证 Token 有效性", options: { bullet: true, breakLine: true } },
-      { text: "开发模式支持 Token 跳过验证", options: { bullet: true } },
-    ], {
-      x: 5.5, y: leftY + 0.9, w: 3.7, h: 1.8,
-      fontSize: 13, fontFace: "Microsoft YaHei",
-      color: C.darkGray, paraSpaceAfter: 8, margin: 0,
-    });
-
-    // Separator
-    slide.addShape(pres.shapes.LINE, {
-      x: 5.5, y: leftY + 2.85, w: 3.7, h: 0,
-      line: { color: C.cardBorder, width: 0.5 },
-    });
-
-    slide.addImage({
-      data: iconUserCog,
-      x: 5.5, y: leftY + 3.05, w: 0.4, h: 0.4,
-    });
-    slide.addText("楼宇管理员机制", {
-      x: 6.05, y: leftY + 3.05, w: 3, h: 0.4,
-      fontSize: 16, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    slide.addText([
-      { text: "一个用户可以管理多个楼宇", options: { bullet: true, breakLine: true } },
-      { text: "一个楼宇可以有多个管理员", options: { bullet: true, breakLine: true } },
-      { text: "多对多关系，灵活授权", options: { bullet: true } },
-    ], {
-      x: 5.5, y: leftY + 3.55, w: 3.7, h: 0.7,
-      fontSize: 12, fontFace: "Microsoft YaHei",
-      color: C.darkGray, paraSpaceAfter: 6, margin: 0,
+    slide.addShape(pres.shapes.RECTANGLE, { x: 0.35, y: 5.15, w: 9.65, h: 0.475, fill: { color: C.primaryDark } });
+    slide.addText("智慧宿管一体化解决方案  ·  PC 驾驶舱 & Mobile-First 学生端 H5", {
+      x: 0.9,
+      y: 5.23,
+      w: 8.2,
+      h: 0.3,
+      fontSize: 11,
+      fontFace: "Microsoft YaHei",
+      color: C.goldLight
     });
   }
 
-  // ============================================================
-  // SLIDE 7: DAILY RECORDS MANAGEMENT
-  // ============================================================
+  // SLIDE 2: 业务背景与系统演进
   {
     const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
+    addHeader(slide, "项目背景与 v2.0 演进目标", "从传统 CRUD 信息台账升级为“实时感知 + 智能决策”的智慧宿管平台", "02 / 10");
+    addCard(slide, {
+      x: 0.55, y: 1.2, w: 4.35, h: 1.85,
+      icon: icons.clock, accentColor: C.primary,
+      title: "痛点一：传统记录缺乏行为洞察",
+      desc: "人工查寝与孤立打卡难以识别作息异常与跨午夜晚归风险，宿管缺少直观的预警抓手。"
     });
-
-    slide.addText("日常记录管理", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 28, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
+    addCard(slide, {
+      x: 5.1, y: 1.2, w: 4.35, h: 1.85,
+      icon: icons.magic, accentColor: C.gold,
+      title: "痛点二：分宿随机易引发室友冲突",
+      desc: "早八自律党与熬夜党随机分配，缺乏数据驱动的作息契合度评估与智能调宿工具。"
     });
+    addCard(slide, {
+      x: 0.55, y: 3.25, w: 4.35, h: 1.85,
+      icon: icons.bolt, accentColor: C.green,
+      title: "痛点三：N+1 查询与老旧技术栈",
+      desc: "原版基于 Vue 2 / Webpack 4 且存在大量循环查库，升级为 Vue 3 + Vite + 双模缓存后响应降至 10ms 级。"
+    });
+    addCard(slide, {
+      x: 5.1, y: 3.25, w: 4.35, h: 1.85,
+      icon: icons.shield, accentColor: C.navy,
+      title: "痛点四：权限校验薄弱与单端交互",
+      desc: "补齐 RBAC 与楼栋级隔离、防止越权提权，并拆分 PC 管理端与 Mobile-First 学生端 H5。"
+    });
+  }
 
-    // Three record type cards
-    const records = [
-      {
-        title: "起床记录",
-        en: "Get-Up Records",
-        icon: iconSun,
-        color: C.accent,
-        items: ["记录学生每日起床时间", "按房间维度管理", "支持批量记录操作", "时间线可视化展示"],
-      },
-      {
-        title: "归宿记录",
-        en: "Return Records",
-        icon: iconMoon,
-        color: C.primary,
-        items: ["记录学生归宿签到", "追踪归宿时间与状态", "按房间维度管理", "保障学生安全"],
-      },
-      {
-        title: "保洁记录",
-        en: "Cleaning Records",
-        icon: iconBroom,
-        color: C.green,
-        items: ["记录房间保洁完成情况", "保洁员执行后登记", "按时间追溯保洁历史", "关联评价系统"],
-      },
+  // SLIDE 3: 现代全栈技术架构
+  {
+    const slide = pres.addSlide();
+    addHeader(slide, "现代全栈技术架构", "前后端完全解耦、TypeScript 类型安全、双模缓存与容器化一键部署", "03 / 10");
+    addCard(slide, {
+      x: 0.55, y: 1.2, w: 2.85, h: 3.85,
+      icon: icons.desktop, accentColor: C.primary,
+      title: "前端工程 (client/)",
+      desc: "• Vue 3.5 + TypeScript 5.7\n• Vite 6（7 秒极速构建）\n• Pinia 3 + Vue Router 4\n• Element Plus 主题定制\n• 原生 ECharts 5 + ResizeObserver\n• xlsx 表格一键导出\n• PC 驾驶舱 / H5 移动端双布局"
+    });
+    addCard(slide, {
+      x: 3.58, y: 1.2, w: 2.85, h: 3.85,
+      icon: icons.db, accentColor: C.navy,
+      title: "后端服务 (server/)",
+      desc: "• Node.js + Koa + koa-router\n• Sequelize ORM + MySQL 8\n• JWT + bcryptjs + RBAC 中间件\n• 原生 WebSocket (/ws) 实时推流\n• Redis / 内存双模 TTL 缓存\n• koa-compress Gzip 响应压缩\n• OpenAPI 3.0 交互文档 (/api/docs)"
+    });
+    addCard(slide, {
+      x: 6.61, y: 1.2, w: 2.84, h: 3.85,
+      icon: icons.docker, accentColor: C.green,
+      title: "工程化与部署",
+      desc: "• Docker 多阶段构建镜像\n• Docker Compose 自动编排\n  (MySQL 8 + Redis 7 + App)\n• .env 敏感配置隔离\n• seed_demo.js 幂等种子数据\n• verify_all.js 自动化回归测试\n• /api/health 服务健康探针"
+    });
+  }
+
+  // SLIDE 4: PC 管理端 & Mobile-First 学生端双端体验
+  {
+    const slide = pres.addSlide();
+    addHeader(slide, "双端差异化交互体验", "按角色定制专属视图，兼顾管理端信息密度与学生端移动端高频使用", "04 / 10");
+    addCard(slide, {
+      x: 0.55, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.desktop, accentColor: C.primary,
+      title: "PC 管理驾驶舱（宿管 / 超管）",
+      desc: "• 广工红固定侧边栏 + 统一 1360px 栅格\n• 管理概览：4 列统计卡 + 单行校园黄历 + 数据大屏\n• 房态热力图：三视图图层切换 + 室友画像抽屉\n• 智能分宿匹配：4 维偏好滑块 + 双层对比雷达图\n• 记录查看：级联/时间筛选 + 一键导出 Excel\n• 楼栋、保洁员、管理员分配与宿舍评价全闭环"
+    });
+    addCard(slide, {
+      x: 5.1, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.mobile, accentColor: C.green,
+      title: "Mobile-First 学生端 H5（学生）",
+      desc: "• 底部 4 Tab 固定导航：宿舍 / 打卡 / 画像 / 我的\n• 新生入住引导：级联选空床位，后端校验满员防超员\n• 三合一打卡中心：起床 / 归宿（支持跨午夜）/ 打扫\n• 实时数字时钟 + 防连点 + 宿舍趋势折线对比图\n• 个人作息画像页：支持 7/30/90 天切换与个性化建议\n• 个人资料与密码自助管理"
+    });
+  }
+
+  // SLIDE 5: 跨午夜作息行为画像算法
+  {
+    const slide = pres.addSlide();
+    addHeader(slide, "学生作息行为画像与跨午夜算法", "引入时间偏移与多维统计指标，替代简单概率划分", "05 / 10");
+    addCard(slide, {
+      x: 0.55, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.moon, accentColor: C.navy,
+      title: "核心算法修正：跨午夜归寝建模",
+      desc: "• 传统误区：直接用 HH < 22 判定早归，导致凌晨 00:30 归寝被误判为早归，且 23:30 与 00:30 均值拉偏至 12:00。\n\n• 改进方案：将 00:00–04:59 归寝定义为次日凌晨晚归并做 +1440 分钟偏移。\n\n• 实测验证：23:30 与 00:30 归寝准确判定早归率 0%、平均归寝「次日 00:00」、波动标准差 ±30 分钟。"
+    });
+    addCard(slide, {
+      x: 5.1, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.chart, accentColor: C.primary,
+      title: "8 类综合作息画像与可信度评估",
+      desc: "• 计算维度：早起指数、早归指数、记录覆盖率、平均起居时间、波动标准差（稳定性阈值 90 分钟）。\n\n• 画像分类：自律稳定型、早起早归型、学习忙碌型、休息规律型、作息风险型、普通稳定型、普通波动型、数据不足。\n\n• 动态窗口：支持近 7 / 30 / 90 天切换，低覆盖率自动降级可信度提醒。"
+    });
+  }
+
+  // SLIDE 6: 智能分宿与室友作息匹配引擎
+  {
+    const slide = pres.addSlide();
+    addHeader(slide, "智能分宿与室友作息匹配引擎", "基于 4 维特征向量的加权余弦相似度匹配，用数据化解宿舍作息矛盾", "06 / 10");
+    addCard(slide, {
+      x: 0.55, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.magic, accentColor: C.primary,
+      title: "特征向量与匹配算法",
+      desc: "• 4 维归一化特征（0~100）：\n  [早起倾向, 早归倾向, 作息规律度, 卫生积极度]\n\n• 综合契合度模型：\n  Score = 0.52 × 加权余弦相似度 + 0.48 × (1 - 归一化欧氏距离)\n  （对早归与早起维度赋予更高权重）\n\n• 事务化落库：一键调宿采用数据库事务校验床位上限并自动刷新楼栋与大屏缓存。"
+    });
+    addCard(slide, {
+      x: 5.1, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.users, accentColor: C.gold,
+      title: "双模式推荐与雷达图可视化",
+      desc: "• 新生偏好模式：滑动 4 维偏好或一键选择预设（早八自律学霸 / 早起忙碌科研 / 规律早睡 / 熬夜自由派）。\n\n• 学生调宿模式：自动提取目标学生近 30 天真实画像向量，排除原宿舍后筛选 Top 6 空床位宿舍。\n\n• 交互亮点：ECharts 5 双层对比雷达图 + 宿舍风格标签 + 匹配亮点与潜在摩擦提醒。"
+    });
+  }
+
+  // SLIDE 7: 楼栋房态热力图 + WebSocket 实时门禁大屏
+  {
+    const slide = pres.addSlide();
+    addHeader(slide, "楼栋房态热力图与 WebSocket 实时门禁", "空间房态可视化 + 实时事件流推送，让管理驾驶舱真正“活”起来", "07 / 10");
+    addCard(slide, {
+      x: 0.55, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.layer, accentColor: C.primary,
+      title: "楼栋房态三视图热力图",
+      desc: "• 单次聚合接口 (/api/floor/getHeatmap) 一次返回全楼入住率、30 天作息风险分、今日卫生与评分。\n\n• 三图层一键切换：\n  1. 作息风险热力（标红高风险与预警宿舍）\n  2. 入住饱和度（直观定位空床位）\n  3. 今日卫生状态（今日已扫 / 近 7 天记录）\n\n• 点击任意房间右侧滑出室友画像抽屉，支持直达学生详情。"
+    });
+    addCard(slide, {
+      x: 5.1, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.ws, accentColor: C.green,
+      title: "WebSocket 智慧门禁实时推送",
+      desc: "• 服务端基于 ws 挂载 /ws 端点，支持心跳保活与最近事件缓存。\n\n• 大屏内置「模拟门禁刷卡」与「自动人流回放」，模拟校园闸机离寝/归宿/卫生事件。\n\n• 实时联动：刷卡后大屏顶部闸机流水条即时播报，KPI 计数、趋势折线与最新动态表无刷新自动更新。"
+    });
+  }
+
+  // SLIDE 8: 性能优化与数据大屏重构
+  {
+    const slide = pres.addSlide();
+    addHeader(slide, "系统性能深度优化（N+1 → 10ms 级）", "消除循环查库瓶颈，引入聚合查询、联合索引与双模缓存", "08 / 10");
+
+    const rows = [
+      [
+        { text: "优化项", options: { bold: true, color: C.white, fill: { color: C.navy } } },
+        { text: "优化前瓶颈", options: { bold: true, color: C.white, fill: { color: C.navy } } },
+        { text: "优化后方案与实测", options: { bold: true, color: C.white, fill: { color: C.navy } } }
+      ],
+      ["数据大屏统计", "前端拉 3×200 条明细，每行触发 11 次 SQL（数千次查询）", "专用聚合接口 + 双模缓存，首次 ~13ms，缓存命中 <3ms"],
+      ["按天记录与折线图", "for 循环按天逐条 findOne（4 人宿舍超 400 次 SQL）", "单次区间 findAll 内存映射，折线图接口实测 3ms"],
+      ["楼栋/楼层/房间统计", "遍历每栋楼每个房间逐一 count/getUsers", "SQL GROUP BY 批量聚合，实测 2–17ms"],
+      ["前端体积与构建", "Vue 2 + Webpack 4，登录背景图 4.15 MiB", "Vue 3 + Vite 6（7s 构建），背景图压缩至 404 KB + Gzip"]
     ];
 
-    records.forEach((rec, i) => {
-      const x = 0.4 + i * 3.15;
-      const y = 1.2;
-
-      // Card
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 2.95, h: 3.9,
-        fill: { color: C.lightBg },
-        shadow: makeCardShadow(),
-      });
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 2.95, h: 0.06,
-        fill: { color: rec.color },
-      });
-
-      // Icon circle
-      slide.addShape(pres.shapes.OVAL, {
-        x: x + 1.1, y: y + 0.25, w: 0.7, h: 0.7,
-        fill: { color: rec.color },
-      });
-      slide.addImage({
-        data: rec.icon,
-        x: x + 1.21, y: y + 0.36, w: 0.48, h: 0.48,
-      });
-
-      // Title
-      slide.addText(rec.title, {
-        x: x + 0.15, y: y + 1.15, w: 2.65, h: 0.4,
-        fontSize: 20, fontFace: "Microsoft YaHei",
-        color: C.dark, bold: true, align: "center", margin: 0,
-      });
-      slide.addText(rec.en, {
-        x: x + 0.15, y: y + 1.5, w: 2.65, h: 0.25,
-        fontSize: 9, fontFace: "Calibri",
-        color: C.muted, align: "center", charSpacing: 2, margin: 0,
-      });
-
-      // Items
-      const itemTexts = rec.items.map((item, idx) => ({
-        text: item,
-        options: { bullet: true, breakLine: idx < rec.items.length - 1 },
-      }));
-
-      slide.addText(itemTexts, {
-        x: x + 0.25, y: y + 1.95, w: 2.5, h: 1.6,
-        fontSize: 12, fontFace: "Microsoft YaHei",
-        color: C.darkGray, paraSpaceAfter: 8, margin: 0,
-      });
+    slide.addTable(rows, {
+      x: 0.55,
+      y: 1.22,
+      w: 8.9,
+      colW: [2.0, 3.3, 3.6],
+      border: { pt: 0.6, color: C.border },
+      fontSize: 11,
+      fontFace: "Microsoft YaHei",
+      color: C.text,
+      rowH: 0.72,
+      valign: "middle",
+      fill: { color: C.white }
     });
   }
 
-  // ============================================================
-  // SLIDE 8: ROOM EVALUATION
-  // ============================================================
+  // SLIDE 9: 安全加固、OpenAPI 与自动化验收
   {
     const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
+    addHeader(slide, "安全加固、OpenAPI 文档与质量保障", "从权限漏洞修复到自动化回归验证，达到工程级交付标准", "09 / 10");
+    addCard(slide, {
+      x: 0.55, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.shield, accentColor: C.primary,
+      title: "纵深安全防御体系",
+      desc: "• 修复提权漏洞：/updateInfo 白名单字段更新，彻底阻断学生篡改 role 提权。\n• 全局密码脱敏：User 模型 defaultScope 排除 password，杜绝哈希泄露。\n• 统一 RBAC + 楼栋隔离：学生越权访问大屏、匹配、热力图或他人画像均拦截返回 403。\n• 敏感配置外置：数据库连接与 JWT 密钥由 .env 加载，不入仓库。"
     });
-
-    slide.addText("宿舍评价系统", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 28, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // Left - Evaluation system description
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0.5, y: 1.2, w: 5.5, h: 3.9,
-      fill: { color: C.lightBg },
-    });
-
-    slide.addImage({
-      data: iconStar,
-      x: 0.8, y: 1.4, w: 0.45, h: 0.45,
-    });
-    slide.addText("评价功能详解", {
-      x: 1.4, y: 1.4, w: 4, h: 0.45,
-      fontSize: 20, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // Score examples
-    slide.addText("评分范围: 0 - 100 分", {
-      x: 0.8, y: 2.1, w: 3, h: 0.35,
-      fontSize: 14, fontFace: "Microsoft YaHei",
-      color: C.darkGray, margin: 0,
-    });
-
-    // Score bar visualization
-    const scores = [98, 75, 60, 100, 63];
-    const scoreLabels = ["干净整洁", "脏乱差", "一般", "人间极品", "？？？"];
-    scores.forEach((s, si) => {
-      const sy = 2.55 + si * 0.38;
-      slide.addText(scoreLabels[si], {
-        x: 0.9, y: sy, w: 1.1, h: 0.28,
-        fontSize: 9, fontFace: "Microsoft YaHei",
-        color: C.darkGray, align: "right", margin: 0,
-      });
-      const barColor = s >= 80 ? C.green : s >= 60 ? C.accent : C.red;
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x: 2.1, y: sy + 0.05, w: s * 0.028, h: 0.18,
-        fill: { color: barColor },
-      });
-      slide.addText(String(s), {
-        x: 2.1 + s * 0.028 + 0.08, y: sy, w: 0.4, h: 0.28,
-        fontSize: 9, fontFace: "Calibri",
-        color: C.darkGray, bold: true, margin: 0,
-      });
-    });
-
-    slide.addText("评价备注支持自由文本输入，管理员可删除不当评价", {
-      x: 0.8, y: 4.55, w: 4.8, h: 0.35,
-      fontSize: 11, fontFace: "Microsoft YaHei",
-      color: C.muted, margin: 0,
-    });
-
-    // Right - Dashboard mockup
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 6.3, y: 1.2, w: 3.3, h: 3.9,
-      fill: { color: C.lighterBg },
-    });
-
-    slide.addText("数据统计", {
-      x: 6.5, y: 1.4, w: 2.8, h: 0.4,
-      fontSize: 16, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, align: "center", margin: 0,
-    });
-
-    // Pie chart for evaluation distribution
-    slide.addChart(pres.charts.DOUGHNUT, [{
-      name: "评价分布",
-      labels: ["优秀(≥80)", "良好(60-79)", "较差(<60)"],
-      values: [35, 45, 20],
-    }], {
-      x: 6.5, y: 1.9, w: 2.9, h: 2.5,
-      showPercent: true,
-      showLegend: true,
-      legendPos: "b",
-      legendFontSize: 8,
-      chartColors: [C.green, C.accent, C.red],
-      dataLabelColor: C.dark,
-      dataLabelFontSize: 9,
+    addCard(slide, {
+      x: 5.1, y: 1.2, w: 4.35, h: 3.85,
+      icon: icons.check, accentColor: C.green,
+      title: "可观测性与全量自动化验证",
+      desc: "• OpenAPI 3.0 文档（/api/docs）：可视化在线调试全部接口并支持 Bearer JWT 鉴权。\n• 健康检查探针（/api/health）：实时输出运行时长与 Redis/内存缓存状态。\n• 一键验收脚本（npm run verify）：自动跑完登录脱敏、防提权、4 项 RBAC 拦截、缓存、热力图、匹配引擎与 WebSocket 推送全套断言。"
     });
   }
 
-  // ============================================================
-  // SLIDE 9: DASHBOARD
-  // ============================================================
+  // SLIDE 10: 总结与展望
   {
     const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
+    slide.background = { color: C.navyDark };
+    slide.addShape(pres.shapes.RECTANGLE, { x: 0, y: 0, w: 10, h: 0.1, fill: { color: C.gold } });
+    slide.addText("总结与未来展望", {
+      x: 0.8,
+      y: 0.65,
+      w: 8.4,
+      h: 0.6,
+      fontSize: 28,
+      fontFace: "Microsoft YaHei",
+      color: C.white,
+      bold: true
     });
 
-    slide.addText("数据可视化仪表盘", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 28, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
+    const items = [
+      { t: "架构全面现代化", d: "完成 Vue 3 + TS + Vite 6 + Pinia + Element Plus 双端重构与 Docker 一键部署。" },
+      { t: "数据驱动决策闭环", d: "打通 跨午夜作息画像 → 房态热力监控 → 风险预警导出 → 余弦相似度智能分宿。" },
+      { t: "后续演进方向", d: "接入大模型 AI 宿管助手（Tool Calling 自动生成周报）与宿舍报修/晚归报备工单闭环。" }
+    ];
+    items.forEach((it, idx) => {
+      const y = 1.55 + idx * 1.05;
+      slide.addShape(pres.shapes.ROUNDED_RECTANGLE, {
+        x: 0.8,
+        y,
+        w: 8.4,
+        h: 0.86,
+        rectRadius: 0.08,
+        fill: { color: C.navy },
+        line: { color: C.gold, pt: 0.7 }
+      });
+      slide.addText(it.t, {
+        x: 1.05,
+        y: y + 0.1,
+        w: 7.9,
+        h: 0.3,
+        fontSize: 15,
+        fontFace: "Microsoft YaHei",
+        color: C.goldLight,
+        bold: true
+      });
+      slide.addText(it.d, {
+        x: 1.05,
+        y: y + 0.44,
+        w: 7.9,
+        h: 0.32,
+        fontSize: 12,
+        fontFace: "Microsoft YaHei",
+        color: "E5E7EB"
+      });
     });
 
-    slide.addText("基于 ECharts 的实时数据大屏", {
-      x: 0.6, y: 0.82, w: 5, h: 0.3,
-      fontSize: 12, fontFace: "Microsoft YaHei",
-      color: C.muted, margin: 0,
-    });
-
-    // Left chart - Bar chart
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0.4, y: 1.3, w: 4.6, h: 3.8,
-      fill: { color: C.lighterBg },
-      shadow: makeCardShadow(),
-    });
-
-    slide.addText("各楼宇房间数量", {
-      x: 0.6, y: 1.4, w: 4, h: 0.35,
-      fontSize: 14, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    slide.addChart(pres.charts.BAR, [{
-      name: "房间数",
-      labels: ["西三", "西四", "西五", "西六", "西七"],
-      values: [120, 95, 80, 150, 100],
-    }], {
-      x: 0.5, y: 1.8, w: 4.4, h: 3.1,
-      barDir: "col",
-      showValue: true,
-      dataLabelPosition: "outEnd",
-      dataLabelColor: C.dark,
-      dataLabelFontSize: 9,
-      chartColors: [C.primary],
-      chartArea: { fill: { color: C.white } },
-      catAxisLabelColor: C.muted,
-      valAxisLabelColor: C.muted,
-      valGridLine: { color: C.cardBorder, size: 0.5 },
-      catGridLine: { style: "none" },
-      showLegend: false,
-      catAxisLabelFontSize: 10,
-    });
-
-    // Right chart - Line chart (trends)
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 5.2, y: 1.3, w: 4.5, h: 3.8,
-      fill: { color: C.lighterBg },
-      shadow: makeCardShadow(),
-    });
-
-    slide.addText("月度记录趋势", {
-      x: 5.4, y: 1.4, w: 4, h: 0.35,
-      fontSize: 14, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    slide.addChart(pres.charts.LINE, [
-      {
-        name: "起床记录",
-        labels: ["1月", "2月", "3月", "4月", "5月"],
-        values: [320, 280, 350, 400, 380],
-      },
-      {
-        name: "保洁记录",
-        labels: ["1月", "2月", "3月", "4月", "5月"],
-        values: [150, 130, 160, 180, 170],
-      },
-    ], {
-      x: 5.3, y: 1.8, w: 4.3, h: 3.1,
-      showValue: false,
-      lineSize: 2.5,
-      lineSmooth: true,
-      chartColors: [C.primary, C.green],
-      chartArea: { fill: { color: C.white } },
-      catAxisLabelColor: C.muted,
-      valAxisLabelColor: C.muted,
-      valGridLine: { color: C.cardBorder, size: 0.5 },
-      catGridLine: { style: "none" },
-      showLegend: true,
-      legendPos: "b",
-      legendFontSize: 9,
-      catAxisLabelFontSize: 10,
+    slide.addText("感谢聆听  ·  敬请各位老师批评指正", {
+      x: 0.8,
+      y: 4.92,
+      w: 8.4,
+      h: 0.4,
+      fontSize: 16,
+      fontFace: "Microsoft YaHei",
+      color: C.white,
+      align: "center",
+      bold: true
     });
   }
 
-  // ============================================================
-  // SLIDE 10: API & SYSTEM FEATURES
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
-    });
-
-    slide.addText("API接口与系统特性", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 28, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // API endpoints table
-    const apiHeaders = [
-      { text: "模块", options: { fill: { color: C.primary }, color: C.white, bold: true, fontSize: 12, fontFace: "Microsoft YaHei", align: "center" } },
-      { text: "路径", options: { fill: { color: C.primary }, color: C.white, bold: true, fontSize: 12, fontFace: "Microsoft YaHei", align: "center" } },
-      { text: "说明", options: { fill: { color: C.primary }, color: C.white, bold: true, fontSize: 12, fontFace: "Microsoft YaHei", align: "center" } },
-    ];
-
-    const apiRows = [
-      ["用户管理", "/api/user/*", "登录、注册、用户CRUD、角色管理"],
-      ["楼宇管理", "/api/building/*", "楼宇增删改查"],
-      ["楼层管理", "/api/floor/*", "楼层信息管理、保洁员分配"],
-      ["房间管理", "/api/room/*", "房间CRUD、按楼层查询"],
-      ["保洁管理", "/api/cleaner/*", "保洁员信息管理"],
-      ["记录管理", "/api/record/*", "起床/归宿/保洁三类记录"],
-      ["评价管理", "/api/evaluate/*", "宿舍评分与评价"],
-    ];
-
-    const tableData = [apiHeaders, ...apiRows.map((row, ri) =>
-      row.map((cell, ci) => ({
-        text: cell,
-        options: {
-          fill: { color: ri % 2 === 0 ? C.lighterBg : C.white },
-          color: C.darkGray,
-          fontSize: ci === 1 ? 10 : 11,
-          fontFace: ci === 1 ? "Consolas" : "Microsoft YaHei",
-          align: ci === 0 ? "center" : "left",
-        },
-      }))
-    )];
-
-    slide.addTable(tableData, {
-      x: 0.5, y: 1.15, w: 5.8, h: 3.8,
-      colW: [1.2, 1.8, 2.8],
-      border: { pt: 0.5, color: C.cardBorder },
-      rowH: [0.4, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42, 0.42],
-    });
-
-    // Right side - System features
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 6.6, y: 1.15, w: 3.0, h: 3.8,
-      fill: { color: C.lightBg },
-      shadow: makeCardShadow(),
-    });
-
-    slide.addText("系统特性", {
-      x: 6.8, y: 1.3, w: 2.5, h: 0.4,
-      fontSize: 18, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, align: "center", margin: 0,
-    });
-
-    const features = [
-      { icon: iconCheck, text: "前后端分离架构" },
-      { icon: iconCheck, text: "RESTful API 设计" },
-      { icon: iconCheck, text: "JWT Token 认证" },
-      { icon: iconCheck, text: "多角色权限控制" },
-      { icon: iconCheck, text: "软删除数据保护" },
-      { icon: iconCheck, text: "跨域 CORS 支持" },
-      { icon: iconCheck, text: "ECharts 可视化" },
-      { icon: iconCheck, text: "响应式布局设计" },
-    ];
-
-    features.forEach((feat, fi) => {
-      const fy = 1.85 + fi * 0.37;
-      slide.addImage({
-        data: feat.icon,
-        x: 6.85, y: fy, w: 0.22, h: 0.22,
-      });
-      slide.addText(feat.text, {
-        x: 7.15, y: fy, w: 2.3, h: 0.28,
-        fontSize: 11, fontFace: "Microsoft YaHei",
-        color: C.darkGray, margin: 0,
-      });
-    });
-  }
-
-  // ============================================================
-  // SLIDE 11: TECHNICAL HIGHLIGHTS
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.white };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06, fill: { color: C.primary },
-    });
-
-    slide.addText("技术亮点", {
-      x: 0.6, y: 0.3, w: 5, h: 0.6,
-      fontSize: 28, fontFace: "Microsoft YaHei",
-      color: C.dark, bold: true, margin: 0,
-    });
-
-    // 2x3 grid of highlight cards
-    const highlights = [
-      {
-        icon: iconShield, title: "JWT + 多设备管理",
-        desc: "Token 14天有效期，最多支持3台设备同时在线，开发模式支持跳过验证",
-      },
-      {
-        icon: iconUsers, title: "多角色权限体系",
-        desc: "管理员、学生、保洁员三种角色，楼宇管理员多对多灵活授权",
-      },
-      {
-        icon: iconDatabase, title: "软删除机制",
-        desc: "所有表均支持软删除 (deletedAt)，数据可追溯可恢复，防止误删",
-      },
-      {
-        icon: iconCog, title: "中间件架构",
-        desc: "错误处理、Token验证、CORS、静态资源、日志记录等中间件统一管理",
-      },
-      {
-        icon: iconClock, title: "RESTful API",
-        desc: "7组标准化API路由，统一接口规范，支持分页查询与条件过滤",
-      },
-      {
-        icon: iconBroom, title: "业务闭环设计",
-        desc: "保洁员→楼层→房间→保洁记录→评价，形成完整业务数据链",
-      },
-    ];
-
-    highlights.forEach((h, i) => {
-      const col = i % 3;
-      const row = Math.floor(i / 3);
-      const x = 0.5 + col * 3.1;
-      const y = 1.2 + row * 2.15;
-
-      // Card
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 2.9, h: 1.9,
-        fill: { color: C.lighterBg },
-        shadow: makeCardShadow(),
-      });
-
-      // Left accent
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 0.06, h: 1.9,
-        fill: { color: C.primary },
-      });
-
-      // Icon
-      slide.addImage({
-        data: h.icon,
-        x: x + 0.2, y: y + 0.2, w: 0.4, h: 0.4,
-      });
-
-      // Title
-      slide.addText(h.title, {
-        x: x + 0.7, y: y + 0.18, w: 2.0, h: 0.45,
-        fontSize: 16, fontFace: "Microsoft YaHei",
-        color: C.dark, bold: true, margin: 0,
-      });
-
-      // Description
-      slide.addText(h.desc, {
-        x: x + 0.2, y: y + 0.8, w: 2.5, h: 0.9,
-        fontSize: 12, fontFace: "Microsoft YaHei",
-        color: C.darkGray, lineSpacingMultiple: 1.4, margin: 0,
-      });
-    });
-  }
-
-  // ============================================================
-  // SLIDE 12: SUMMARY
-  // ============================================================
-  {
-    const slide = pres.addSlide();
-    slide.background = { color: C.primaryDark };
-
-    slide.addShape(pres.shapes.RECTANGLE, {
-      x: 0, y: 0, w: 10, h: 0.06,
-      fill: { color: C.accent },
-    });
-
-    slide.addText("总结与展望", {
-      x: 0.8, y: 0.8, w: 8, h: 0.7,
-      fontSize: 36, fontFace: "Microsoft YaHei",
-      color: C.white, bold: true, align: "center", margin: 0,
-    });
-
-    // Three summary cards
-    const summaries = [
-      {
-        title: "已实现功能",
-        items: ["楼宇/楼层/房间管理", "用户/角色/权限体系", "三类日常记录追踪", "宿舍评价系统", "数据可视化仪表盘"],
-      },
-      {
-        title: "技术特点",
-        items: ["前后端分离架构", "JWT安全认证", "RESTful API设计", "软删除数据保护", "中间件统一管理"],
-      },
-      {
-        title: "未来展望",
-        items: ["移动端适配/小程序", "实时消息推送", "人脸识别签到", "智能数据分析", "IoT设备对接"],
-      },
-    ];
-
-    summaries.forEach((s, i) => {
-      const x = 0.5 + i * 3.15;
-      const y = 2.0;
-
-      // Card with transparency
-      slide.addShape(pres.shapes.RECTANGLE, {
-        x, y, w: 2.9, h: 2.8,
-        fill: { color: C.white, transparency: 8 },
-      });
-
-      // Title
-      slide.addText(s.title, {
-        x: x + 0.2, y: y + 0.15, w: 2.5, h: 0.45,
-        fontSize: 18, fontFace: "Microsoft YaHei",
-        color: C.white, bold: true, align: "center", margin: 0,
-      });
-
-      // Separator line
-      slide.addShape(pres.shapes.LINE, {
-        x: x + 0.4, y: y + 0.65, w: 2.1, h: 0,
-        line: { color: C.accentLight, width: 0.8 },
-      });
-
-      // Items
-      const itemTexts = s.items.map((item, idx) => ({
-        text: item,
-        options: { bullet: true, breakLine: idx < s.items.length - 1 },
-      }));
-
-      slide.addText(itemTexts, {
-        x: x + 0.3, y: y + 0.8, w: 2.4, h: 1.8,
-        fontSize: 12, fontFace: "Microsoft YaHei",
-        color: C.white, paraSpaceAfter: 8, margin: 0,
-      });
-    });
-
-    // Bottom thank you text
-    slide.addText("感谢聆听", {
-      x: 0, y: 4.9, w: 10, h: 0.5,
-      fontSize: 26, fontFace: "Microsoft YaHei",
-      color: C.accentLight, align: "center", margin: 0,
-    });
-  }
-
-  // Write file
   await pres.writeFile({ fileName: "宿舍管理系统.pptx" });
-  console.log("PPT created: 宿舍管理系统.pptx");
+  console.log("PPT generated successfully: 宿舍管理系统.pptx (10 slides)");
 }
 
-main().catch(console.error);
+main().catch(err => {
+  console.error("PPT_GEN_ERROR:", err);
+  process.exit(1);
+});

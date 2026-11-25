@@ -8,7 +8,11 @@ CleanRecord.init(
   {
     sequelize: db.sequelize,
     modelName: "cleanRecord",
-    paranoid: true
+    paranoid: true,
+    indexes: [
+      { fields: ["userId", "createdAt"] },
+      { fields: ["roomId", "createdAt"] }
+    ]
   }
 )
 

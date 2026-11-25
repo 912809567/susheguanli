@@ -1,10 +1,19 @@
 const Router = require("koa-router")
 const ResBody = require("../struct/ResBody")
-const { BackRecord } = require("../model")
 const { RecordController } = require("../controller")
-const moment = require("moment")
+const requireRole = require("../middle/role_checker")
+const { assertBuildingAccess } = require("../utils/building_guard")
+const cache = require("../utils/cache")
+const utils = require("../utils")
 
 const router = new Router()
+
+function assertSelfOrAdmin(ctx, targetUserId) {
+  const { role, userId } = ctx.state.user
+  if (role === "student" && Number(targetUserId) !== Number(userId)) {
+    throw new Error("403-无权查看其他学生的个人记录")
+  }
+}
 
 router.post("/addRecord", async ctx => {
   const { userId } = ctx.state.user
@@ -20,14 +29,19 @@ router.post("/addRecord", async ctx => {
       await RecordController.addCleanRecord(userId)
       break
     default:
-      throw new Error("添加失败，请检查传入参数的类型")
+      throw new Error("400-添加失败，请检查传入参数的类型")
   }
+  await cache.invalidatePrefix("dashboard:")
   ctx.body = new ResBody({ data: { done: true, type } })
 })
 
 router.get("/getUserRecords", async ctx => {
   let { type, userId, days, pure } = ctx.request.query
-  pure = pure === "true" ? true : false
+  if (!userId) {
+    userId = ctx.state.user.userId
+  }
+  assertSelfOrAdmin(ctx, userId)
+  pure = pure === "true"
   let records = []
   switch (type) {
     case "getup":
@@ -40,14 +54,14 @@ router.get("/getUserRecords", async ctx => {
       records = await RecordController.getUserCleanRecords(userId, days)
       break
     default:
-      throw new Error("查询失败，请检查传入参数的类型")
+      throw new Error("400-查询失败，请检查传入参数的类型")
   }
   ctx.body = new ResBody({ data: { records, type } })
 })
 
 router.get("/getRoomRecords", async ctx => {
   let { type, roomId, days, pure } = ctx.request.query
-  pure = pure === "true" ? true : false
+  pure = pure === "true"
   let records = []
   switch (type) {
     case "getup":
@@ -60,7 +74,7 @@ router.get("/getRoomRecords", async ctx => {
       records = await RecordController.getRoomCleanRecords(roomId, days)
       break
     default:
-      throw new Error("查询失败，请检查传入参数的类型")
+      throw new Error("400-查询失败，请检查传入参数的类型")
   }
   ctx.body = new ResBody({ data: { records, type } })
 })
@@ -76,98 +90,127 @@ router.get("/getLineChartData", async ctx => {
       charData = await RecordController.getBackRecordLineCharData(roomId)
       break
     default:
-      throw new Error("查询失败，请检查传入参数的类型")
+      throw new Error("400-查询失败，请检查传入参数的类型")
   }
   ctx.body = new ResBody({ data: { charData, type } })
 })
 
 router.get("/getUserProbability", async ctx => {
   let { userId } = ctx.request.query
-  if (userId === null || userId === undefined) {
+  if (userId === null || userId === undefined || userId === "") {
     userId = ctx.state.user.userId
   }
-  const getup = await RecordController.getUserProbability("getup", userId)
-  const back = await RecordController.getUserProbability("back", userId)
-  const clean = await RecordController.getUserProbability("clean", userId)
+  assertSelfOrAdmin(ctx, userId)
+  const [getup, back, clean] = await Promise.all([
+    RecordController.getUserProbability("getup", userId),
+    RecordController.getUserProbability("back", userId),
+    RecordController.getUserProbability("clean", userId)
+  ])
   ctx.body = new ResBody({ data: { getup, back, clean } })
 })
 
 router.get("/getUserBehaviorProfile", async ctx => {
   let { userId, days } = ctx.request.query
-  if (userId === null || userId === undefined) {
+  if (userId === null || userId === undefined || userId === "") {
     userId = ctx.state.user.userId
   }
+  assertSelfOrAdmin(ctx, userId)
   const profile = await RecordController.getUserBehaviorProfile(userId, days)
   ctx.body = new ResBody({ data: profile })
 })
 
-router.get("/getRecordTableData", async ctx => {
-  let {
-    type,
-    current,
-    step,
-    buildingId,
-    floorId,
-    roomId,
-    userId,
-    startTime,
-    endTime
-  } = ctx.request.query
-  // 调整默认参数
-  if (!type) {
-    throw new Error("参数错误，没有type")
+router.get(
+  "/getDashboardScreenData",
+  requireRole(["admin", "superAdmin"]),
+  async ctx => {
+    const { buildingId, trendDays = 7, profileDays = 30 } = ctx.request.query
+    utils.checkParams({ buildingId })
+    await assertBuildingAccess(ctx.state.user, buildingId)
+    const cacheKey = `dashboard:${buildingId}:${trendDays}:${profileDays}`
+    const cached = await cache.get(cacheKey)
+    if (cached) {
+      ctx.body = new ResBody({ data: cached })
+      return
+    }
+    const data = await RecordController.getDashboardScreenData(buildingId, {
+      trendDays,
+      profileDays
+    })
+    await cache.set(cacheKey, data, 20)
+    ctx.body = new ResBody({ data })
   }
-  current = current ? parseInt(current) : 1
-  step = step ? parseInt(step) : 10
-  startTime = startTime ? parseInt(startTime) : undefined
-  endTime = endTime ? parseInt(endTime) : undefined
-  let data = {
-    count: 0,
-    rows: []
+)
+
+router.get(
+  "/getRecordTableData",
+  requireRole(["admin", "superAdmin"]),
+  async ctx => {
+    let {
+      type,
+      current,
+      step,
+      buildingId,
+      floorId,
+      roomId,
+      userId,
+      startTime,
+      endTime
+    } = ctx.request.query
+    if (!type) {
+      throw new Error("400-参数错误，没有type")
+    }
+    current = current ? parseInt(current, 10) : 1
+    step = step ? parseInt(step, 10) : 10
+    startTime = startTime ? parseInt(startTime, 10) : undefined
+    endTime = endTime ? parseInt(endTime, 10) : undefined
+    let data = {
+      count: 0,
+      rows: []
+    }
+    switch (type) {
+      case "getup":
+        data = await RecordController.getGetupTableData({
+          current,
+          step,
+          buildingId,
+          floorId,
+          roomId,
+          userId,
+          startTime,
+          endTime
+        })
+        break
+      case "back":
+        data = await RecordController.getBackTableData({
+          current,
+          step,
+          buildingId,
+          floorId,
+          roomId,
+          userId,
+          startTime,
+          endTime
+        })
+        break
+      case "clean":
+        data = await RecordController.getCleanTableData({
+          current,
+          step,
+          buildingId,
+          floorId,
+          roomId,
+          userId,
+          startTime,
+          endTime
+        })
+        break
+      default:
+        throw new Error("400-无效的记录类型")
+    }
+    ctx.body = new ResBody({
+      data: { current, step, type, count: data.count, rows: data.rows }
+    })
   }
-  switch (type) {
-    case "getup":
-      data = await RecordController.getGetupTableData({
-        current,
-        step,
-        buildingId,
-        floorId,
-        roomId,
-        userId,
-        startTime,
-        endTime
-      })
-      break
-    case "back":
-      data = await RecordController.getBackTableData({
-        current,
-        step,
-        buildingId,
-        floorId,
-        roomId,
-        userId,
-        startTime,
-        endTime
-      })
-      break
-    case "clean":
-      data = await RecordController.getCleanTableData({
-        current,
-        step,
-        buildingId,
-        floorId,
-        roomId,
-        userId,
-        startTime,
-        endTime
-      })
-      break
-    default:
-      break
-  }
-  ctx.body = new ResBody({
-    data: { current, step, type, count: data.count, rows: data.rows }
-  })
-})
+)
 
 module.exports = router.routes()

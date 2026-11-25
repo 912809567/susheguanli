@@ -1,0 +1,10 @@
+node_modules
+client/node_modules
+clinet
+server/node_modules
+.git
+.claude
+*.log
+*.pptx
+create_ppt.js
+server/.env

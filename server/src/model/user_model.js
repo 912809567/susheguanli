@@ -3,13 +3,17 @@ const { DataTypes, Model } = require("sequelize")
 const bcypt = require("../utils/bcypt")
 
 class User extends Model {
-  static createUser(account, password) {
-    const user = User.build({ account, password: bcypt.hash(password) })
-    // const user = User.build({ account, password: password })
-    return user.save()
+  static async createUser(account, password) {
+    const user = await User.create({ account, password: bcypt.hash(password) })
+    const plain = user.toJSON()
+    delete plain.password
+    return plain
   }
   static findByAccount(account) {
     return User.findOne({ where: { account } })
+  }
+  static findByAccountWithPassword(account) {
+    return User.scope("withPassword").findOne({ where: { account } })
   }
   static findById(id) {
     return User.findOne({ where: { id } })
@@ -54,7 +58,15 @@ User.init(
   {
     sequelize: db.sequelize,
     modelName: "user",
-    paranoid: true
+    paranoid: true,
+    defaultScope: {
+      attributes: { exclude: ["password", "deletedAt"] }
+    },
+    scopes: {
+      withPassword: {
+        attributes: { exclude: ["deletedAt"] }
+      }
+    }
   }
 )
 

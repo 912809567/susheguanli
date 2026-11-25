@@ -8,7 +8,11 @@ BackRecord.init(
   {
     sequelize: db.sequelize,
     modelName: "backRecord",
-    paranoid: true
+    paranoid: true,
+    indexes: [
+      { fields: ["userId", "createdAt"] },
+      { fields: ["roomId", "createdAt"] }
+    ]
   }
 )
 

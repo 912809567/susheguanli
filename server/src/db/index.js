@@ -10,7 +10,14 @@ class Db {
     const sequelize = new Sequelize(name, user, password, {
       host: host,
       dialect: "mysql",
-      logging: databaseConfig.logging
+      timezone: "+08:00",
+      logging: databaseConfig.logging,
+      pool: {
+        max: 20,
+        min: 0,
+        acquire: 30000,
+        idle: 10000
+      }
     })
     return sequelize
   }
